@@ -1,0 +1,45 @@
+# Example: Generate QA pairs using a local model with vLLM acceleration
+# Requires: GPU with sufficient VRAM, vLLM installed
+# Usage:
+#   python scripts/run_pipeline.py --config config/examples/local_vllm_generation.yaml
+
+dataset_path: "input/source_data.jsonl"
+export_path: "output/vllm_generated_qa.jsonl"
+
+text_key: "text"
+query_key: "query"
+response_key: "response"
+
+llm_backend: "local"
+hf_model: "Qwen/Qwen2.5-7B-Instruct"
+enable_vllm: true
+
+sampling_params:
+  temperature: 0.7
+  top_p: 0.95
+  max_new_tokens: 1024
+
+pipeline:
+  - operator: "text_length_filter"
+    params:
+      min_len: 100
+      max_len: 50000
+
+  - operator: "generate_qa_from_text"
+    params:
+      max_num: 5
+
+  - operator: "optimize_qa"
+    params:
+      try_num: 3
+
+  - operator: "text_length_filter"
+    params:
+      min_len: 10
+      max_len: 10000
+      field: "response"
+
+export_format: "jsonl"
+export_shard_size: 0
+num_proc: 1
+batch_size: 8

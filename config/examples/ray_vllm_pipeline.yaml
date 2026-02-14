@@ -1,0 +1,32 @@
+# Example: Large-scale batch generation using Ray vLLM pipeline
+# Requires: Ray cluster with GPUs, vLLM installed
+# Usage:
+#   ray start --head --num-gpus=1
+#   python scripts/run_ray_pipeline.py --config config/examples/ray_vllm_pipeline.yaml
+
+dataset_path: "input/source_data.jsonl"
+export_path: "output/ray_generated_qa.jsonl"
+
+text_key: "text"
+query_key: "query"
+response_key: "response"
+
+# Ray vLLM engine settings
+hf_model: "Qwen/Qwen2.5-7B-Instruct"
+system_prompt: "You are a helpful assistant that generates high-quality question-answer pairs from the given text."
+accelerator_type: null            # e.g. "A100", "V100"; null for auto-detect
+
+engine_kwargs:
+  max_model_len: 4096
+  tensor_parallel_size: 1
+  pipeline_parallel_size: 1
+  trust_remote_code: true
+  enable_chunked_prefill: true
+  max_num_batched_tokens: 4096
+
+sampling_params:
+  temperature: 0.7
+  top_p: 0.95
+  max_tokens: 1024
+
+export_format: "jsonl"

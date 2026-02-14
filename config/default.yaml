@@ -1,0 +1,71 @@
+# LLM-Powered Data Generation Pipeline Configuration
+# =============================================
+# This config defines the full pipeline: source preparation, LLM generation,
+# post-processing filters, and export settings.
+
+# --- Dataset ---
+dataset_path: "input/source_data.jsonl"
+export_path: "output/generated_data.jsonl"
+
+# --- Field Keys ---
+text_key: "text"
+query_key: "query"
+response_key: "response"
+
+# --- LLM Backend ---
+# Choose one: "api" or "local"
+llm_backend: "api"
+
+# API-based model settings (used when llm_backend=api)
+api_model: "gpt-4o"
+api_endpoint: null               # Uses OpenAI default; override for compatible endpoints
+api_key_env: "OPENAI_API_KEY"    # Environment variable holding the API key
+
+# Local HuggingFace / vLLM settings (used when llm_backend=local)
+hf_model: "Qwen/Qwen2.5-7B-Instruct"
+enable_vllm: false
+
+# --- Sampling Parameters ---
+sampling_params:
+  temperature: 0.7
+  top_p: 0.95
+  max_new_tokens: 1024
+
+# --- Generation Pipeline ---
+# Ordered list of operations to run. Each entry specifies an operator and its params.
+pipeline:
+  # Step 1: Pre-filter source data
+  - operator: "text_length_filter"
+    params:
+      min_len: 100
+      max_len: 50000
+
+  # Step 2: Generate QA pairs from source text
+  - operator: "generate_qa_from_text"
+    params:
+      max_num: 5             # Max QA pairs per source document
+
+  # Step 3 (optional): Calibrate generated QA pairs
+  # - operator: "calibrate_qa"
+  #   params:
+  #     try_num: 3
+
+  # Step 4 (optional): Optimize QA pair quality
+  # - operator: "optimize_qa"
+  #   params:
+  #     try_num: 3
+
+  # Step 5: Post-filter generated content
+  - operator: "text_length_filter"
+    params:
+      min_len: 10
+      max_len: 10000
+      field: "response"
+
+# --- Export ---
+export_format: "jsonl"           # jsonl, json, or parquet
+export_shard_size: 0             # 0 = single file; >0 = bytes per shard
+
+# --- Processing ---
+num_proc: 1                      # Parallel workers for non-LLM operations
+batch_size: 8                    # Batch size for batched LLM operators

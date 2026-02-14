@@ -1,0 +1,46 @@
+# Example: Generate QA pairs using an OpenAI-compatible API
+# Usage:
+#   export OPENAI_API_KEY="sk-..."
+#   python scripts/run_pipeline.py --config config/examples/api_generation.yaml
+
+dataset_path: "input/source_data.jsonl"
+export_path: "output/api_generated_qa.jsonl"
+
+text_key: "text"
+query_key: "query"
+response_key: "response"
+
+llm_backend: "api"
+api_model: "gpt-4o"
+api_endpoint: null
+api_key_env: "OPENAI_API_KEY"
+
+sampling_params:
+  temperature: 0.7
+  top_p: 0.95
+  max_new_tokens: 1024
+
+pipeline:
+  - operator: "text_length_filter"
+    params:
+      min_len: 200
+      max_len: 30000
+
+  - operator: "generate_qa_from_text"
+    params:
+      max_num: 3
+
+  - operator: "calibrate_qa"
+    params:
+      try_num: 3
+
+  - operator: "text_length_filter"
+    params:
+      min_len: 20
+      max_len: 5000
+      field: "response"
+
+export_format: "jsonl"
+export_shard_size: 0
+num_proc: 1
+batch_size: 4
